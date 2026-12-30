@@ -4,6 +4,7 @@
 交叉驗證時只會在訓練折上 fit。
 """
 from sklearn.compose import make_column_transformer
+from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
@@ -17,5 +18,5 @@ def build_model():
             (OneHotEncoder(handle_unknown="ignore"), ["education"]),
             remainder=make_pipeline(SimpleImputer(strategy="median"), StandardScaler()),
         ),
-        LogisticRegression(C=0.05, max_iter=5000),
+        HistGradientBoostingClassifier(learning_rate=0.03, max_iter=150, max_depth=3, min_samples_leaf=40, l2_regularization=5.0, random_state=0),
     )
