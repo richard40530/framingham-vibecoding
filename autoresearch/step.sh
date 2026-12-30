@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 執行一輪：bash autoresearch/step.sh <輪次> "<這輪改了什麼>"（第 0 輪為基準，不 commit）
 set -u
+export PYTHONIOENCODING=utf-8  # evaluate.py 已凍結，由這裡統一輸出編碼
 cd "$(dirname "$0")/.."
 D=$(cat autoresearch/CURRENT); T=$D/loop-results.tsv; N=$1; DESC=$2
 best=$(awk -F'\t' '$8=="baseline"||$8=="keep"{b=$4} END{print b}' "$T")

@@ -1,2 +1,7 @@
 # metric_direction: higher_is_better
 iteration	timestamp	commit	metric	delta	guard	guard-metric	status	description
+0	2026-12-30T23:29:47	adcea89	0.723322	0.0	pass	-	baseline	基準：中位數補值 + 標準化 + logistic regression
+1	2026-12-30T23:29:51	9819bb2	0.724318	+0.000996	pass	-	keep	加強 L2 正則化，C 由 1 改為 0.05
+2	2026-12-30T23:29:55	654f9e0	0.724546	+0.000228	pass	-	keep	education 改為 one-hot，缺值自成一類
+3	2026-12-30T23:30:09	c178f03	0.723030	-0.001516	pass	-	discard	連續變項改用三次樣條，容許非線性
+4	2026-12-30T23:30:14	57b94b1	0.723845	-0.000701	pass	-	discard	glucose、sysBP、BMI、totChol 取對數
