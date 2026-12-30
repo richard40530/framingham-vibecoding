@@ -4,6 +4,7 @@
 交叉驗證時只會在訓練折上 fit。
 """
 from sklearn.compose import make_column_transformer
+from sklearn.ensemble import ExtraTreesClassifier, VotingClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
@@ -17,5 +18,8 @@ def build_model():
             (OneHotEncoder(handle_unknown="ignore"), ["education"]),
             remainder=make_pipeline(SimpleImputer(strategy="median"), StandardScaler()),
         ),
-        LogisticRegression(C=0.05, max_iter=5000),
+        VotingClassifier([
+            ("lr", LogisticRegression(C=0.05, max_iter=5000)),
+            ("et", ExtraTreesClassifier(n_estimators=500, min_samples_leaf=15, random_state=0, n_jobs=-1)),
+        ], voting="soft"),
     )
