@@ -1,0 +1,15 @@
+# metric_direction: higher_is_better
+iteration	timestamp	commit	metric	delta	guard	guard-metric	status	description
+0	2026-12-30T23:29:47	adcea89	0.723322	0.0	pass	-	baseline	基準：中位數補值 + 標準化 + logistic regression
+1	2026-12-30T23:29:51	9819bb2	0.724318	+0.000996	pass	-	keep	加強 L2 正則化，C 由 1 改為 0.05
+2	2026-12-30T23:29:55	654f9e0	0.724546	+0.000228	pass	-	keep	education 改為 one-hot，缺值自成一類
+3	2026-12-30T23:30:09	c178f03	0.723030	-0.001516	pass	-	discard	連續變項改用三次樣條，容許非線性
+4	2026-12-30T23:30:14	57b94b1	0.723845	-0.000701	pass	-	discard	glucose、sysBP、BMI、totChol 取對數
+5	2026-12-30T23:30:35	810a65a	0.712271	-0.012275	pass	-	discard	加入兩兩交互作用，並加強正則化（C=0.001）
+6	2026-12-30T23:30:46	1c9952e	0.715724	-0.008822	pass	-	discard	改用淺層梯度提升樹取代 logistic regression
+7	2026-12-30T23:30:53	51c7f99	0.723607	-0.000939	pass	-	discard	logistic regression 與 ExtraTrees 的預測機率取平均
+8	2026-12-30T23:31:06	73c2710	0.727654	+0.003108	pass	-	keep	L2 改為 L1 正則化，自動剔除弱變項
+9	2026-12-30T23:31:10	def1279	0.727737	+0.000083	pass	-	keep	只加 3 個有假設的交互作用：年齡 × 吸菸量、性別、收縮壓
+10	2026-12-30T23:31:20	bce7971	0.727168	-0.000569	pass	-	discard	L1 再加強，C 由 0.05 改為 0.03
+11	2026-12-30T23:31:24	e3dbb37	0.726465	-0.001272	pass	-	discard	加上 class_weight=balanced 處理類別不平衡
+12	2026-12-30T23:31:29	97a1e81	0.727737	+0.000000	pass	-	discard	移除與其他欄位高度重疊的 diaBP 與 currentSmoker
