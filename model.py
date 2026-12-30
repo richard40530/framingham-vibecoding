@@ -27,5 +27,5 @@ def build_model():
             (OneHotEncoder(handle_unknown="ignore"), ["education"]),
             remainder=make_pipeline(SimpleImputer(strategy="median"), StandardScaler()),
         ),
-        LogisticRegression(C=0.05, l1_ratio=1, solver="saga", random_state=0, max_iter=5000),
+        LogisticRegression(C=0.03, l1_ratio=1, solver="saga", random_state=0, max_iter=5000),
     )
