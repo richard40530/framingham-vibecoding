@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Framingham 冠心病風險預測：最終報告 __VERSION__</title><style>/*CSS*/
+pre{overflow:auto;max-height:340px;background:var(--page);border:1px solid var(--line);border-radius:6px;padding:12px;font:13px/1.55 Consolas,monospace}
+#rt tr.sel td{background:var(--soft)}</style></head><body>
+<nav aria-label="章節"><div role="tablist" id="tabs"></div></nav><main>
+<h1>Framingham 冠心病風險預測</h1>
+<p class="meta">報告版本 __VERSION__｜產生時間 __TIME__｜程式版本 __COMMIT__｜程式 src/build_report.py</p>
+<p class="meta" id="local" hidden>專案還沒有 push 到 GitHub，程式連結暫時指向本機檔案。每張圖下方可以直接展開程式碼。</p>
+
+<section data-t="總覽"><div class="tiles" id="tiles"></div>
+<p id="lead"></p>
+<h2>分析流程</h2><div class="card scroll" id="flow"></div>
+<h2>限制</h2><ul>
+<li>第 1 步用全部資料做描述統計，所以切分前已看過整體分布。test set 沒有用來挑模型或調參數。</li>
+<li>基準模型沒有在 test 上評估，因此不能比較兩個模型的 test 表現。</li>
+<li>train 與 test 來自同一批人，結果不能直接套用到其他族群。</li>
+<li>合理範圍是本專案自訂，文獻依據未驗證。</li></ul></section>
+
+<section data-t="1 資料檢視"><h2>資料檢視</h2>
+<div class="card" id="c-dist"><h3>各變項依冠心病風險分組</h3><div class="controls"><label>變項 <select id="var"></select></label><label>顯示 <select id="mode"><option value="pct">組內百分比</option><option value="n">人數</option></select></label></div><div class="plot"></div></div>
+<div class="card" id="c-miss"><h3>各欄缺值筆數</h3><div class="plot"></div></div>
+<div class="card" id="c-issue"><h3>不合理值與矛盾檢查</h3><div class="plot scroll"></div></div></section>
+
+<section data-t="2 清理前後"><h2>清理前後比較</h2>
+<div class="card" id="c-clean"><h3>清理前後各欄缺值</h3><div class="plot"></div></div>
+<h2>超出範圍的值如何處理</h2><div class="card scroll" id="dec"></div>
+<p>嚴重高血脂的人確實可能超過 500 mg/dL，所以把兩格總膽固醇改為缺值是保守判斷，不代表確認有誤。</p></section>
+
+<section data-t="3 autoresearch"><h2>autoresearch 各輪結果</h2>
+<div class="card" id="c-rounds"><h3>每輪 CV AUC 與目前最佳</h3><div class="plot"></div></div>
+<div class="card" id="c-folds"><h3>分折分數：選一輪與基準比較</h3><div class="controls"><label>輪次 <select id="rd"></select></label></div><div class="plot"></div></div>
+<h2>各輪改了什麼</h2><div class="card scroll" id="rt"></div></section>
+
+<section data-t="4 test 結果"><h2>最終模型的 test 結果</h2><div class="tiles" id="tt"></div>
+<div class="card" id="c-roc"><h3>ROC 曲線</h3><div class="plot"></div></div>
+<div class="card" id="c-cal"><h3>預測風險與實際發生率</h3><div class="plot"></div></div>
+<div class="card" id="c-coef"><h3>最終模型的標準化係數</h3><div class="plot"></div></div></section>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>/*JS*/</script>
+<script>
+const A=JSON.parse(document.getElementById('data').textContent),$=i=>document.getElementById(i),D=A['描述'],C=A['清理'],T=A.test,R=A['輪次'],O=D['總覽'];
+const pc=(v,n=1)=>(+v.toFixed(n))+'%',f4=v=>v.toFixed(4),plot=k=>document.querySelector(`#c-${k} .plot`),ZH={};D['摘要'].forEach(r=>ZH[r['欄位']]=r['名稱']);
+const best=R.reduce((a,b)=>b['分數']>a['分數']?b:a),nm=['TenYearCHD = 0','TenYearCHD = 1'];
+$('local').hidden=!!A.repo;
+// 章節切換，並記在網址 # 後面
+const secs=[...document.querySelectorAll('section')];
+function go(i){secs.forEach((s,j)=>{s.hidden=i!==j;$('tabs').children[j].setAttribute('aria-selected',i===j)});history.replaceState(null,'','#'+i);scrollTo(0,0)}
+secs.forEach((s,i)=>{H('button',{role:'tab'},$('tabs'),s.dataset.t).onclick=()=>go(i)});
+// 每張圖的三件事：程式位置、怎麼看、結論
+const HOW={dist:'藍色是沒有風險的人，橘色是有風險的人。橘色集中在哪一側，代表有風險的人在該變項偏高或偏低。每組含下限、不含上限，最後一組兩端都含。',
+miss:'橫條越長，代表該欄缺值越多。沒有列出的欄位都沒有缺值。',issue:'每列是一項檢查與符合的筆數；數值寫在資料列號後的括號內。',
+clean:'每一欄有兩條，左邊是清理前、右邊是清理後；兩條等高代表沒有變化。',
+rounds:'圓點是該輪的分數，藍色保留、橘色放棄；藍線是到該輪為止的最佳分數。縱軸沒有從 0 開始，看起來的差距會被放大。',
+folds:'同一折的兩條用的是同一批驗證資料，可以直接比較。縱軸從 0 開始。',
+roc:'曲線越靠左上角越好；虛線是隨機猜測（AUC 0.5）。',cal:'把 test 的人依預測風險由低到高分成 10 組。點落在虛線上代表預測與實際相符；在上方代表低估，在下方代表高估。',
+coef:'所有特徵先標準化，橫條越長代表對預測的影響越大。這裡只列出不為 0 的係數；名稱有 age_ 的是年齡與另一變項的乘積。'};
+function note(k){const s=A['來源'][k],c=$('c-'+k),dl=H('dl',{class:'note'},c);
+  H('dt',{},dl,'程式');const a=H('a',{href:s['網址'],target:'_blank',rel:'noopener'},H('dd',{},dl),`${s['檔案']} 第 ${s['起']}–${s['迄']} 行`);a.after(`（${s['函式']}）`);
+  H('dt',{},dl,'怎麼看');H('dd',{},dl,HOW[k]);H('dt',{},dl,'結論');H('dd',{class:'con'},dl,A['結論'][k]||'');
+  const d=H('details',{},c);H('summary',{},d,'看程式碼');H('pre',{},d,s['程式碼'])}
+Object.keys(HOW).forEach(note);
+// 總覽
+const tile=(el,v,l)=>{const t=H('div',{class:'tile'},el);H('b',{},t,v);H('span',{},t,l)},ci=T['CI95_DeLong'].map(f4).join('–');
+[[f4(T.AUC),'最終模型 test AUC'],[ci,'test AUC 95% CI'],[f4(best['分數']),'最終模型 CV AUC'],[f4(R[0]['分數']),'基準模型 CV AUC']].forEach(x=>tile($('tiles'),...x));
+$('lead').textContent=`用 15 個欄位預測 10 年冠心病風險。autoresearch 跑了 ${R.length-1} 輪，CV AUC 只比基準高 ${f4(best['分數']-R[0]['分數'])}，小於各折之間的差異，不能說明顯優於單純的 logistic regression。`;
+const Sp=A['切分'];fillTable($('flow'),['步驟','程式','結果'],[['檢視原始資料','src/describe.py',`${O['筆數'].toLocaleString()} 筆，缺值 ${O['缺值格數']} 格`],['清理','src/clean.py',`改為缺值 ${C['改為缺值格數']} 格，筆數不變`],['切分','src/split.py',`train ${Sp.train['筆數'].toLocaleString()} 筆、test ${Sp.test['筆數']} 筆，依結果分層`],['改進模型','model.py、evaluate.py',`${R.length-1} 輪，最佳為第 ${best['輪次']} 輪`],['最終評估','src/final_test.py',`test 只評估一次，AUC ${f4(T.AUC)}`]]);
+// 1 資料檢視
+for(const k in D['分組'])H('option',{value:k},$('var'),`${D['分組'][k]['名稱']} ${k}`);$('var').value='age';
+function dist(){const g=D['分組'][$('var').value],pct=$('mode').value==='pct',tot=g['次數'].map(a=>a.reduce((x,y)=>x+y,0)),el=plot('dist'),s=g['統計'];el.replaceChildren();
+  columns(el,{cats:g['組別'],series:nm.map((n,i)=>({name:n,color:`var(--s${i+1})`,values:g['次數'][i].map(v=>pct?v/tot[i]*100:v)})),ylab:pct?'組內百分比':'人數',xlab:`${g['名稱']}（${g['單位']}）`,fmt:v=>pct?pc(v):(+v.toFixed(1)).toLocaleString(),tips:g['組別'].map((c,j)=>`${g['名稱']} ${c}\n`+nm.map((n,i)=>`${pc(g['次數'][i][j]/tot[i]*100)}（${g['次數'][i][j]} 人）　${n}`).join('\n'))});
+  table(el,['組別',...nm.map(n=>n+' 人數')],g['組別'].map((c,j)=>[c,g['次數'][0][j],g['次數'][1][j]]));
+  let t;if(g['類型']==='連續'){t=`有風險組平均 ${s[1]['平均'].toFixed(1)}，無風險組 ${s[0]['平均'].toFixed(1)}（${g['單位']}）。`}else{const j=g['組別'].length-1,p=i=>pc(g['次數'][i][j]/tot[i]*100);t=`編碼 ${g['組別'][j]} 的比例：有風險組 ${p(1)}，無風險組 ${p(0)}（${g['單位']}）。`}
+  document.querySelector('#c-dist .con').textContent=t+'這是未調整其他因素的描述，沒有做檢定。'}
+$('var').onchange=$('mode').onchange=dist;dist();
+const ms=D['摘要'].filter(r=>r['缺值']).sort((a,b)=>b['缺值']-a['缺值']);
+hbars(plot('miss'),{rows:ms.map(r=>({label:`${r['名稱']} ${r['欄位']}`,value:r['缺值'],tip:`${r['名稱']}\n缺 ${r['缺值']} 筆（${pc(r['缺值']/O['筆數']*100)}）`}))});table(plot('miss'),['欄位','缺值筆數','比例'],ms.map(r=>[r['欄位'],r['缺值'],pc(r['缺值']/O['筆數']*100)]));
+fillTable(plot('issue'),['檢查','筆數','判讀','資料列（數值）'],D['異常'].filter(i=>i['筆數']).map(i=>[i['檢查'],i['筆數'],i['判讀'],i['資料列'].slice(0,5).map((q,j)=>q+(i['數值'][j]!=null?`（${i['數值'][j]}）`:'')).join('、')+(i['資料列'].length>5?' …':'')]));
+// 2 清理
+const cm=Object.entries(C['各欄缺值']).filter(([k,v])=>v[1]).sort((a,b)=>b[1][1]-a[1][1]);
+columns(plot('clean'),{cats:cm.map(([k])=>ZH[k]),series:['清理前','清理後'].map((n,i)=>({name:n,color:`var(--s${[1,3][i]})`,values:cm.map(([k,v])=>v[i])})),ylab:'缺值筆數'});
+table(plot('clean'),['項目','清理前','清理後'],[...['筆數','完整列數','缺值格數'].map(k=>[k,C[k]['清理前'],C[k]['清理後']]),...cm.map(([k,v])=>[`${ZH[k]} 缺值`,...v]),...Object.entries(C.totChol).map(([k,v])=>[`總膽固醇 ${k}`,...v])]);
+fillTable($('dec'),['資料列','欄位','原值','處理','理由'],C['判斷'].map(j=>[String(j['資料列']),j['欄位'],j['原值'],j['處理'],j['理由']]));
+// 3 autoresearch
+const ST={baseline:'基準',keep:'保留',discard:'放棄',crash:'當掉'},col=r=>r['狀態']==='discard'?'var(--s2)':'var(--s1)';let b=0;const bp=R.map(r=>[r['輪次'],b=r['狀態']==='discard'?b:r['分數']]);
+const vals=R.map(r=>r['分數']),y0=Math.floor(Math.min(...vals)*200)/200,y1=Math.ceil(Math.max(...vals)*200)/200;
+lines(plot('rounds'),{leg:[{name:'基準或保留',color:'var(--s1)'},{name:'放棄',color:'var(--s2)'}],series:[{name:'目前最佳',color:'var(--s1)',pts:bp,step:true},{name:'該輪分數',noline:true,dots:true,pts:R.map(r=>[r['輪次'],r['分數'],col(r)])}],xlab:'輪次',ylab:'CV AUC',xr:[-.3,R.length-.7],yr:[y0,y1],yf:v=>v.toFixed(3),tipAt:v=>{const r=R[v];return `第 ${v} 輪（${ST[r['狀態']]}）\n${f4(r['分數'])}　該輪分數\n${f4(bp[v][1])}　目前最佳\n${r['說明']}`}});
+R.forEach(r=>H('option',{value:r['輪次']},$('rd'),`第 ${r['輪次']} 輪 ${ST[r['狀態']]}`));$('rd').value=best['輪次'];
+function folds(){const i=+$('rd').value,r=R[i],el=plot('folds');el.replaceChildren();const ser=[{name:'基準',color:'var(--s1)',values:R[0]['分折']}];if(i)ser.push({name:`第 ${i} 輪`,color:'var(--s3)',values:r['分折']});
+  columns(el,{cats:[1,2,3,4,5].map(k=>`第 ${k} 折`),series:ser,ylab:'驗證折 AUC',fmt:v=>v.toFixed(3),h:260});table(el,['折',...ser.map(s=>s.name)],[0,1,2,3,4].map(k=>[`第 ${k+1} 折`,...ser.map(s=>f4(s.values[k]))]));
+  document.querySelectorAll('#rt tbody tr').forEach((t,j)=>t.classList.toggle('sel',j===i))}
+fillTable($('rt'),['輪次','改了什麼','CV AUC','決定','commit'],R.map(r=>[String(r['輪次']),r['說明'],r['分數'].toFixed(6),ST[r['狀態']],r.commit]));
+if(A.repo)document.querySelectorAll('#rt tbody tr').forEach((t,i)=>{const c=t.lastChild;c.replaceChildren();H('a',{href:`${A.repo}/commit/${R[i].commit}`,target:'_blank',rel:'noopener'},c,R[i].commit)});
+$('rd').onchange=folds;folds();
+// 4 test
+[[f4(T.AUC),'test AUC'],[ci,'95% CI（DeLong）'],[T['CI95_bootstrap'].map(f4).join('–'),'95% CI（bootstrap 核對）'],[`${T['CHD人數']} / ${T['筆數']}`,'CHD 人數 / test 筆數']].forEach(x=>tile($('tt'),...x));
+lines(plot('roc'),{series:[{name:'最終模型',color:'var(--s1)',pts:T.ROC}],xlab:'偽陽性率（1 − 特異度）',ylab:'敏感度',xr:[0,1],yr:[0,1],xf:v=>v.toFixed(2),yf:v=>v.toFixed(2),diag:true});
+const mx=Math.ceil(Math.max(...T['校準'].flatMap(q=>q.slice(0,2)))*10)/10;
+lines(plot('cal'),{series:[{name:'實際發生率',color:'var(--s1)',pts:T['校準'].map(q=>q.slice(0,2)),dots:true}],xlab:'平均預測風險',ylab:'實際發生率',xr:[0,mx],yr:[0,mx],xf:v=>pc(v*100),yf:v=>pc(v*100),diag:true,tipAt:v=>{const i=T['校準'].findIndex(q=>q[0]===v),q=T['校準'][i];return `第 ${i+1} 組（${q[2]} 人）\n${pc(q[0]*100)}　平均預測\n${pc(q[1]*100)}　實際發生`}});
+table(plot('cal'),['組別','人數','平均預測','實際發生'],T['校準'].map((q,i)=>[`第 ${i+1} 組`,q[2],pc(q[0]*100),pc(q[1]*100)]));
+hbars(plot('coef'),{rows:A['係數'].filter(c=>c[1]).map(([n,v])=>({label:n,value:v})),fmt:v=>v.toFixed(3)});table(plot('coef'),['特徵','標準化係數'],A['係數'].map(([n,v])=>[n,v.toFixed(4)]),'看全部特徵（含係數為 0）');
+go(Math.min(secs.length-1,+location.hash.slice(1)||0));
+</script></body></html>

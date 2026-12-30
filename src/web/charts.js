@@ -32,11 +32,11 @@ function hbars(el,{rows,color='var(--s1)',fmt=v=>v}){const rh=30,h=rows.length*r
   responsive(el,h,(svg,w)=>{const l=Math.min(200,w*.42),max=Math.max(...rows.map(r=>r.value))||1;rows.forEach((r,i)=>{const y=i*rh+4;S('text',{x:l-8,y:y+15,'text-anchor':'end',class:'v'},svg,r.label);
     const hit=S('rect',{class:'hit',x:l,y:y-4,width:w-l,height:rh},svg);bindTip(hit,r.tip||`${r.label}\n${fmt(r.value)}`);const bw=(w-l-64)*r.value/max;S('path',{class:'mk','pointer-events':'none',d:right4(l,y+1,bw,18),fill:color},svg);S('text',{x:l+bw+6,y:y+15,class:'v','pointer-events':'none'},svg,fmt(r.value))});S('line',{x1:l,x2:l,y1:0,y2:h,stroke:'var(--axis)'},svg)})}
 // 折線圖：十字線對齊最近的 x；diag 畫對角參考線
-function lines(el,{series,xlab,ylab,xr,yr,xf=v=>v,yf=v=>v,diag,dots,tipAt,h=340}){if(series.length>1)legend(el,series,true);
+function lines(el,{series,xlab,ylab,xr,yr,xf=v=>v,yf=v=>v,diag,dots,tipAt,leg,h=340}){if(leg)legend(el,leg);else if(series.length>1)legend(el,series,true);
   responsive(el,h,(svg,w)=>{const m={l:54,r:14,t:26,b:44},x=v=>m.l+(v-xr[0])/(xr[1]-xr[0])*(w-m.l-m.r),y=v=>h-m.b-(v-yr[0])/(yr[1]-yr[0])*(h-m.t-m.b);
     yAxis(svg,w,m,h,y,ticks(...yr),yf,ylab);ticks(...xr,Math.min(10,w/70)).forEach(t=>S('text',{x:x(t),y:h-m.b+16,'text-anchor':'middle'},svg,xf(t)));S('text',{x:m.l+(w-m.l-m.r)/2,y:h-4,'text-anchor':'middle'},svg,xlab);
     if(diag)S('line',{x1:x(xr[0]),y1:y(yr[0]),x2:x(xr[1]),y2:y(yr[1]),stroke:'var(--ink2)','stroke-width':1.5,'stroke-dasharray':'6 4'},svg);
-    series.forEach(s=>{S('path',{d:s.pts.map((p,i)=>(i?(s.step?`H${x(p[0])}V${y(p[1])}`:`L${x(p[0])},${y(p[1])}`):`M${x(p[0])},${y(p[1])}`)).join(''),fill:'none',stroke:s.color,'stroke-width':2,'stroke-linejoin':'round'},svg);
+    series.forEach(s=>{if(!s.noline)S('path',{d:s.pts.map((p,i)=>(i?(s.step?`H${x(p[0])}V${y(p[1])}`:`L${x(p[0])},${y(p[1])}`):`M${x(p[0])},${y(p[1])}`)).join(''),fill:'none',stroke:s.color,'stroke-width':2,'stroke-linejoin':'round'},svg);
       if(dots||s.dots)s.pts.forEach(p=>S('circle',{cx:x(p[0]),cy:y(p[1]),r:4.5,fill:p[2]||s.color,stroke:'var(--surface)','stroke-width':2},svg))});
     const cross=S('line',{y1:m.t,y2:h-m.b,stroke:'var(--axis)',visibility:'hidden'},svg),hit=S('rect',{class:'hit',x:m.l,y:m.t,width:w-m.l-m.r,height:h-m.t-m.b,tabindex:0,role:'img','aria-label':`${ylab}對${xlab}，左右鍵可逐點讀取`},svg);
     const xs=[...new Set(series.flatMap(s=>s.pts.map(p=>p[0])))].sort((a,b)=>a-b);let at=0;
