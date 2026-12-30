@@ -20,7 +20,7 @@ def add_features(X):
 
 
 def build_model():
-    """基準模型：中位數補值 + 標準化 + logistic regression。"""
+    """最終模型：3 個交互作用 + education one-hot + 中位數補值 + 標準化 + L1 logistic regression。"""
     return make_pipeline(
         FunctionTransformer(add_features),
         make_column_transformer(
