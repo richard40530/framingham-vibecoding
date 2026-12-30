@@ -7,7 +7,7 @@ from sklearn.compose import make_column_transformer
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import OneHotEncoder, PolynomialFeatures, StandardScaler
 
 
 def build_model():
@@ -17,5 +17,6 @@ def build_model():
             (OneHotEncoder(handle_unknown="ignore"), ["education"]),
             remainder=make_pipeline(SimpleImputer(strategy="median"), StandardScaler()),
         ),
-        LogisticRegression(C=0.05, max_iter=5000),
+        PolynomialFeatures(degree=2, interaction_only=True, include_bias=False),
+        LogisticRegression(C=0.001, max_iter=5000),
     )
