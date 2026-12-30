@@ -1,0 +1,15 @@
+{
+  "亂數種子": 20261230,
+  "來源": "QC/framingham_clean_v1.csv",
+  "來源SHA256": "b395c709f901fa796d190e9e704ee4301b0ba0023e7ac7bb0d21d295d645f01f",
+  "train": {
+    "筆數": 3392,
+    "CHD人數": 515,
+    "SHA256": "63abdff3832aced65d362d7f11836c425eba1e14d9836d54744268c7c5bdad51"
+  },
+  "test": {
+    "筆數": 848,
+    "CHD人數": 129,
+    "SHA256": "ecb0e938db3d9b8c21f1474d9021af5bf6d03ecb0494530fd86ecef0e1e0dfe0"
+  }
+}
