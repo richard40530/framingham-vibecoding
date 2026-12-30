@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# 原始檔的換行是 CR（舊 Mac 格式），禁止 Git 做任何轉換，否則雜湊值會改變
+data/framingham.csv -text
+*.pdf binary

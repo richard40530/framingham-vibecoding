@@ -1,0 +1,16 @@
+# 金鑰與環境變數
+.env
+.env.*
+*.key
+*.pem
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+# 系統與編輯器
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.claude/settings.local.json
