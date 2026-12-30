@@ -7,10 +7,7 @@ from sklearn.compose import make_column_transformer
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import OneHotEncoder, SplineTransformer, StandardScaler
-
-
-CONTINUOUS = ["age", "cigsPerDay", "totChol", "sysBP", "diaBP", "BMI", "heartRate", "glucose"]
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 
 def build_model():
@@ -18,7 +15,6 @@ def build_model():
     return make_pipeline(
         make_column_transformer(
             (OneHotEncoder(handle_unknown="ignore"), ["education"]),
-            (make_pipeline(SimpleImputer(strategy="median"), SplineTransformer(n_knots=4, degree=3, knots="quantile")), CONTINUOUS),
             remainder=make_pipeline(SimpleImputer(strategy="median"), StandardScaler()),
         ),
         LogisticRegression(C=0.05, max_iter=5000),
