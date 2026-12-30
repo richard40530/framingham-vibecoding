@@ -12,7 +12,7 @@ from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardSc
 
 def add_features(X):
     """加入有明確假設的交互作用：年齡與吸菸量、性別、收縮壓。"""
-    return X.drop(columns=["diaBP", "currentSmoker"]).assign(
+    return X.assign(
         age_cigs=X["age"] * X["cigsPerDay"],
         age_male=X["age"] * X["male"],
         age_sysBP=X["age"] * X["sysBP"],
