@@ -7,12 +7,22 @@ from sklearn.compose import make_column_transformer
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
+
+
+def add_features(X):
+    """加入有明確假設的交互作用：年齡與吸菸量、性別、收縮壓。"""
+    return X.assign(
+        age_cigs=X["age"] * X["cigsPerDay"],
+        age_male=X["age"] * X["male"],
+        age_sysBP=X["age"] * X["sysBP"],
+    )
 
 
 def build_model():
     """基準模型：中位數補值 + 標準化 + logistic regression。"""
     return make_pipeline(
+        FunctionTransformer(add_features),
         make_column_transformer(
             (OneHotEncoder(handle_unknown="ignore"), ["education"]),
             remainder=make_pipeline(SimpleImputer(strategy="median"), StandardScaler()),
