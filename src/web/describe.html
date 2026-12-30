@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Framingham 描述性統計報告 __VERSION__</title><style>/*CSS*/</style></head><body><main>
+<h1>Framingham 描述性統計報告</h1>
+<p class="meta">報告版本 __VERSION__｜產生時間 __TIME__｜程式 src/describe.py<br><span id="src"></span></p>
+<div class="tiles" id="tiles"></div>
+
+<h2>依 10 年冠心病風險分組比較</h2>
+<div class="controls"><label>變項 <select id="var"></select></label>
+<label>顯示 <select id="mode"><option value="pct">組內百分比</option><option value="n">人數</option></select></label></div>
+<div class="card"><h3 id="gt"></h3><div id="g"></div><div class="scroll" id="gs"></div></div>
+<p class="meta">直方圖每組含下限、不含上限，最後一組兩端都含。兩組人數相差很多，比較分布形狀時請看「組內百分比」。這裡只描述差異，沒有做檢定，也不代表因果。</p>
+
+<h2>遺漏值</h2>
+<p id="mt"></p><div class="card"><h3>各欄缺值筆數</h3><div id="miss"></div></div>
+
+<h2>不合理值與欄位矛盾</h2>
+<p>合理範圍是本專案自訂的寬鬆界線，用來挑出需要人工判斷的值，沒有引用臨床指引（文獻依據：未驗證）。</p>
+<div class="controls"><label><input type="checkbox" id="only" checked> 只顯示有發現的項目</label></div>
+<div class="card scroll" id="iss"></div>
+<p class="meta">資料列號以第一筆資料為 1（CSV 檔的行號要再加 1）。</p>
+
+<h2>各欄摘要統計</h2>
+<div class="card"><h3>連續變項</h3><div class="scroll" id="cont"></div></div>
+<div class="card"><h3>類別變項</h3><div class="scroll" id="cat"></div></div>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>/*JS*/</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent),$=i=>document.getElementById(i),O=D['總覽'],pc=v=>(+v.toFixed(1))+'%';
+$('src').textContent=`資料 ${D['資料']['檔案']}｜來源版本 ${D['資料']['來源版本'].slice(0,10)}｜SHA-256 ${D['資料']['SHA256']}`;
+[[O['筆數'].toLocaleString(),'筆資料'],[O['欄數'],'個欄位'],[O['缺值格數'],'格缺值'],[O['完整列數'].toLocaleString(),'筆完整無缺值'],[(O['CHD比例']*100).toFixed(1)+'%',`有冠心病風險（${O['CHD人數']} 人）`]].forEach(([v,l])=>{const t=H('div',{class:'tile'},$('tiles'));H('b',{},t,v);H('span',{},t,l)});
+for(const k in D['分組'])H('option',{value:k},$('var'),`${D['分組'][k]['名稱']} ${k}`);
+$('var').value='age';
+function draw(){const k=$('var').value,g=D['分組'][k],pct=$('mode').value==='pct',tot=g['次數'].map(a=>a.reduce((x,y)=>x+y,0)),nm=['TenYearCHD = 0','TenYearCHD = 1'];
+  $('gt').textContent=`${g['名稱']}（${g['單位']}）`;$('g').replaceChildren();$('gs').replaceChildren();
+  const val=g['次數'].map((a,i)=>a.map(n=>pct?n/tot[i]*100:n));
+  columns($('g'),{cats:g['組別'],series:nm.map((n,i)=>({name:n,color:`var(--s${i+1})`,values:val[i]})),ylab:pct?'組內百分比':'人數',xlab:g['名稱'],fmt:v=>pct?pc(v):(+v.toFixed(1)).toLocaleString(),
+    tips:g['組別'].map((c,j)=>`${g['名稱']} ${c}\n`+nm.map((n,i)=>`${pc(g['次數'][i][j]/tot[i]*100)}（${g['次數'][i][j]} 人）　${n}`).join('\n'))});
+  const cont=g['類型']==='連續',s=g['統計'];
+  fillTable($('gs'),['組別','有效','缺值',...(cont?['平均','標準差','中位數']:[])],s.map((x,i)=>[nm[i],x['有效'],x['缺值'],...(cont?[x['平均'].toFixed(2),x['標準差'].toFixed(2),x['中位數']]:[])]));
+  table($('g'),['組別',...nm.map(n=>n+' 人數')],g['組別'].map((c,j)=>[c,g['次數'][0][j],g['次數'][1][j]]))}
+$('var').onchange=$('mode').onchange=draw;draw();
+const ms=D['摘要'].filter(r=>r['缺值']).sort((a,b)=>b['缺值']-a['缺值']);
+const sum=k=>Object.values(D['遺漏代碼']).reduce((a,x)=>a+x[k],0);
+$('mt').textContent=`原始檔用文字「NA」代表遺漏，共 ${sum('NA')} 格，分布在 ${ms.length} 個欄位。另外檢查了空白（${sum('空白')} 格）、其他非數值內容（${sum('其他非數值')} 格）、負數（${sum('負數')} 格）與 777/888/999/9999 等常見代碼（${sum('常見代碼 777/888/999/9999')} 格）。`;
+hbars($('miss'),{rows:ms.map(r=>({label:`${r['名稱']} ${r['欄位']}`,value:r['缺值'],tip:`${r['名稱']}\n缺 ${r['缺值']} 筆（${pc(r['缺值']/O['筆數']*100)}）`})),fmt:v=>v});
+table($('miss'),['欄位','缺值筆數','比例'],ms.map(r=>[r['欄位'],r['缺值'],pc(r['缺值']/O['筆數']*100)]));
+function iss(){$('iss').replaceChildren();fillTable($('iss'),['檢查','筆數','判讀','資料列（數值）'],D['異常'].filter(i=>!$('only').checked||i['筆數']).map(i=>[i['檢查'],i['筆數'],i['判讀'],i['資料列'].slice(0,8).map((q,j)=>q+(i['數值'][j]!=null?`（${i['數值'][j]}）`:'')).join('、')+(i['資料列'].length>8?` …等 ${i['資料列'].length} 筆`:'')]))}
+$('only').onchange=iss;iss();
+const C=D['摘要'].filter(r=>r['類型']==='連續'),K=['有效','缺值','平均','標準差','最小','Q1','中位數','Q3','最大'];
+fillTable($('cont'),['欄位','名稱','單位',...K],C.map(r=>[r['欄位'],r['名稱'],r['單位'],...K.map(k=>r[k])]));
+fillTable($('cat'),['欄位','名稱','編碼','有效','缺值','各類人數（占有效比例）'],D['摘要'].filter(r=>r['類型']==='類別').map(r=>[r['欄位'],r['名稱'],r['單位'],r['有效'],r['缺值'],Object.entries(r['次數']).map(([k,v])=>`${k}：${v.toLocaleString()}（${pc(v/r['有效']*100)}）`).join('；')]));
+</script></body></html>
