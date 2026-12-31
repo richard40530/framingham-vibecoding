@@ -16,6 +16,8 @@ CV 的提升只有 0.0044，小於各折之間的差異，不能說明顯優於�
 
 ## 報告
 
+**線上版：<https://richard40530.github.io/framingham-vibecoding/>**（GitHub Pages，直接在瀏覽器操作）
+
 - 最終互動報告：`reports/04_最終互動報告_v1.1.html`
 - 描述性統計報告：`reports/01_描述性統計報告_v1.1.html`
 - 文字回答：`answers.md`；執行紀錄：`logs/執行紀錄.md`；清理紀錄：`QC/`；各輪實驗：`autoresearch/`
