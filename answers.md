@@ -64,3 +64,9 @@ Test 分數。CV 分數被用來挑選模型，12 輪都在同一組折上比高
 
 1. Claude 在 autoresearch 摘要把最佳模型的最高一折寫成 0.752。對照 `folds.tsv` 後發現應為 0.772，已更正。
 2. 分折紀錄因 Windows 的 cp950 編碼而格式錯亂。第 4 輪後檢查檔案內容才發現；評分程式已凍結，所以改從執行腳本修正。
+
+## 第 5 題 push 到 GitHub
+
+- Repo：<https://github.com/richard40530/framingham-vibecoding>，包含 `main`、實驗分支 `exp/autoresearch` 與各題 tag。
+- 第 4 題報告改版為 `reports/04_最終互動報告_v1.1.html`，每張圖的程式連結與各輪 commit 已指向 GitHub。上面第 4 題提到的「連結指向本機檔案」是 v1.0 的情況。
+- push 前掃描過全部 Git 歷史，沒有 `.env`、金鑰或個人信箱。
