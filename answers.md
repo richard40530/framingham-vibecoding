@@ -77,3 +77,11 @@ Test 分數。CV 分數被用來挑選模型，12 輪都在同一組折上比高
 - **合理範圍是看過資料之後才訂的。** 正式寫第 1 題程式前，先用臨時指令看過各欄的最小、最大值與極端值所在的整列資料，再訂出 `src/rules.py` 的界線。所以界線不是事先決定的。
 - **當時的畫面包含結果變項。** 決定總膽固醇 600、696 與收縮壓 295 的處理時，理由只用輸入欄位，但看過那幾列的 `TenYearCHD`，不是盲性判斷。
 - **autoresearch 有幾輪是連續執行的**（例如第 3–4、6–7、8–9、10–12 輪），後一輪的想法在看到前一輪結果之前就寫好了。保留或放棄仍逐輪依分數自動決定。
+
+## 加分題 講義與 draft PR
+
+- PR：<https://github.com/richard40530/framingham-vibecoding/pull/1>（draft，分支 `docs/handout`）
+- 講義：<https://github.com/richard40530/framingham-vibecoding/blob/docs/handout/handout/handout.md>
+
+**為什麼不直接推到 main？**
+main 是已完成、正在展示的版本，GitHub Pages 也讀取 main。講義還沒有人看過，直接推上去，有錯就會立刻公開。放在新分支並開 PR，可以先看清楚改了什麼、逐行討論，確認後才合併；不採用就關閉 PR，main 不受影響。用 draft 則表示內容還沒定稿，避免誤併。
